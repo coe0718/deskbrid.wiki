@@ -6,10 +6,10 @@ Deskbrid is a single Rust binary that auto-detects your desktop environment and 
 
 ## Quick Links
 
-- **[Installation](installation.md)** - Install Deskbrid on your system
-- **[Quick Start](quick-start.md)** - Get running in 5 minutes
-- **[Protocol Overview](protocol/overview.md)** - JSON protocol specification
-- **[Python Client](integrations/python.md)** - Python integration guide
+- **[Installation](Installation)** - Install Deskbrid on your system
+- **[Quick Start](Quick-Start)** - Get running in 5 minutes
+- **[Protocol Overview](Protocol:-Overview)** - JSON protocol specification
+- **[Python Client](Integrations:-Python)** - Python integration guide
 
 ## Features
 
@@ -17,53 +17,53 @@ Deskbrid is a single Rust binary that auto-detects your desktop environment and 
 
 | Feature | Description | Documentation |
 |---------|-------------|---------------|
-| **Windows & Workspaces** | List, focus, move, resize, and tile windows; manage workspaces | [windows-workspaces.md](features/windows-workspaces.md) |
-| **Input Control** | Keyboard typing, key combos, mouse movement, clicks, scroll | [input.md](features/input.md) |
-| **Clipboard** | Read/write, history, monitoring | [clipboard.md](features/clipboard.md) |
-| **Screenshots** | Capture, OCR, diff comparison | [screenshots.md](features/screenshots.md) |
+| **Windows & Workspaces** | List, focus, move, resize, and tile windows; manage workspaces | [docs](Features:-Windows-Workspaces) |
+| **Input Control** | Keyboard typing, key combos, mouse movement, clicks, scroll | [docs](Features:-Input) |
+| **Clipboard** | Read/write, history, monitoring | [docs](Features:-Clipboard) |
+| **Screenshots** | Capture, OCR, diff comparison | [docs](Features:-Screenshots) |
 
 ### System Features
 
 | Feature | Description | Documentation |
 |---------|-------------|---------------|
-| **System Info** | Desktop info, battery, idle, power actions | [system.md](features/system.md) |
-| **Media Control** | MPRIS player integration | [media.md](features/media.md) |
-| **Audio** | Sink listing and volume control | [audio.md](features/audio.md) |
-| **Network** | WiFi status and connections | [network.md](features/network.md) |
-| **Bluetooth** | Device discovery and pairing | [bluetooth.md](features/bluetooth.md) |
-| **Services** | systemd unit management | [services.md](features/services.md) |
-| **Terminals** | Interactive PTY sessions | [terminals.md](features/terminals.md) |
-| **Monitors** | Display configuration | [monitors.md](features/monitors.md) |
+| **System Info** | Desktop info, battery, idle, power actions | [docs](Features:-System) |
+| **Media Control** | MPRIS player integration | [docs](Features:-Media) |
+| **Audio** | Sink listing and volume control | [docs](Features:-Audio) |
+| **Network** | WiFi status and connections | [docs](Features:-Network) |
+| **Bluetooth** | Device discovery and pairing | [docs](Features:-Bluetooth) |
+| **Services** | systemd unit management | [docs](Features:-Services) |
+| **Terminals** | Interactive PTY sessions | [docs](Features:-Terminals) |
+| **Monitors** | Display configuration | [docs](Features:-Monitors) |
 
 ### Advanced Features
 
 | Feature | Description | Documentation |
 |---------|-------------|---------------|
-| **Notifications** | Desktop notification API | [notifications.md](features/notifications.md) |
-| **Files** | File search and watching | [files.md](features/files.md) |
-| **Layout Profiles** | Save and restore workspace layouts | [layout-profiles.md](features/layout-profiles.md) |
-| **Accessibility** | AT-SPI tree inspection | [accessibility.md](features/accessibility.md) |
+| **Notifications** | Desktop notification API | [docs](Features:-Notifications) |
+| **Files** | File search and watching | [docs](Features:-Files) |
+| **Layout Profiles** | Save and restore workspace layouts | [docs](Features:-Layout-Profiles) |
+| **Accessibility** | AT-SPI tree inspection | [docs](Features:-Accessibility) |
 
 ## Protocol
 
 | Document | Description |
 |----------|-------------|
-| [Overview](protocol/overview.md) | JSON protocol fundamentals |
-| [Events](protocol/events.md) | Real-time event subscription |
-| [MCP Integration](protocol/mcp.md) | Model Context Protocol server |
+| [Overview](Protocol:-Overview) | JSON protocol fundamentals |
+| [Events](Protocol:-Events) | Real-time event subscription |
+| [MCP Integration](Protocol:-Mcp) | Model Context Protocol server |
 
 ## Integrations
 
 | Integration | Description |
 |------------|-------------|
-| [Python Client](integrations/python.md) | Python library usage |
-| [AI Agents](integrations/agents.md) | Claude Code, Cursor, etc. |
+| [Python Client](Integrations:-Python) | Python library usage |
+| [AI Agents](Integrations:-Agents) | Claude Code, Cursor, etc. |
 
 ## Development
 
 | Document | Description |
 |----------|-------------|
-| [Architecture](development/architecture.md) | System design deep dive |
+| [Architecture](Development:-Architecture) | System design deep dive |
 
 ## Supported Desktops
 
