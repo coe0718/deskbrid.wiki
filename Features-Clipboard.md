@@ -1,151 +1,151 @@
 # Clipboard
 
-Read and write clipboard content, plus clipboard history.
+Read and write clipboard contents, and manage clipboard history. Works across
+GNOME, Hyprland, KDE, and X11.
 
-## Read Clipboard
+## Actions
+
+### clipboard.read
+
+Read the current clipboard contents as plain text.
 
 ```bash
-deskbrid clipboard read
+deskbrid clipboard.read
 ```
 
+No parameters.
+
 Response:
+
 ```json
 {
   "type": "response",
   "status": "ok",
   "data": {
-    "type": "text",
-    "text": "Hello, world!"
+    "text": "Copied text here",
+    "mime_type": "text/plain"
   }
 }
 ```
 
-Protocol:
-```json
-{"type": "clipboard.read"}
+### clipboard.write
+
+Write text to the clipboard.
+
+| Parameter   | Type    | Description              |
+|-------------|---------|--------------------------|
+| `text`      | string  | The text to copy         |
+| `mime_type` | string? | MIME type (default: `text/plain`) |
+
+```bash
+deskbrid clipboard.write '{"text": "Hello, world!"}'
 ```
 
-Python:
+```json
+{
+  "type": "clipboard.write",
+  "text": "Hello, world!",
+  "mime_type": "text/plain"
+}
+```
+
+### clipboard.history_list
+
+List recent clipboard history entries.
+
+| Parameter | Type   | Description               |
+|-----------|--------|---------------------------|
+| `limit`   | uint?  | Max entries (default: 20) |
+| `offset`  | uint?  | Pagination offset         |
+
+```bash
+deskbrid clipboard.history_list '{"limit": 5, "offset": 0}'
+```
+
+```json
+{
+  "type": "clipboard.history_list",
+  "limit": 5,
+  "offset": 0
+}
+```
+
+Response:
+
+```json
+{
+  "type": "response",
+  "status": "ok",
+  "data": [
+    {"id": 1, "text": "Hello, world!", "copied_at": "2024-01-15T10:00:00Z"},
+    {"id": 2, "text": "Copied text here", "copied_at": "2024-01-15T09:59:00Z"}
+  ]
+}
+```
+
+### clipboard.history_clear
+
+Clear the entire clipboard history.
+
+```bash
+deskbrid clipboard.history_clear
+```
+
+No parameters.
+
+## Requirements
+
+- **Wayland**: `wl-clipboard` (for `wl-paste` / `wl-copy`)
+- **X11**: Shared X11 clipboard access (no extra dependency)
+- **GNOME**: Remote clipboard requires the Shell extension
+
+If `clipboard.read` returns empty, run `deskbrid system health` and check the
+clipboard subsystem status.
+
+## Rate Limits
+
+Clipboard reads are subject to per-namespace token-bucket rate limits configured
+in `permissions.toml`:
+
+```toml
+[rate_limits.clipboard]
+rpm = 120
+burst = 20
+```
+
+Exceeding the bucket returns a `RATE_LIMITED` response with `retry_after_ms`.
+
+## Python Example
+
 ```python
 from deskbrid import Deskbrid
 
 client = Deskbrid()
-content = client.clipboard_read()
-print(content.text)  # "Hello, world!"
-```
 
-## Write Clipboard
+# Read current clipboard
+text = client.clipboard_read()
+print(f"Current clipboard: {text}")
 
-```bash
-deskbrid clipboard write "Hello from Deskbrid"
-```
+# Write to clipboard
+client.clipboard_write(text="Hello, world!")
 
-Protocol:
-```json
-{"type": "clipboard.write", "text": "Hello from Deskbrid"}
-```
-
-Python:
-```python
-client.clipboard_write("New clipboard content")
-```
-
-## Clipboard History
-
-Keep track of clipboard changes over time.
-
-**Note:** History requires the GNOME Shell extension or Hyprland autostart hook and is persisted in an SQLite database at `~/.local/share/deskbrid/deskbrid.db`.
-
-### List History
-
-```bash
-deskbrid clipboard history
-deskbrid clipboard history --limit 10
-deskbrid clipboard history --query "error"
-```
-
-Protocol:
-```json
-{"type": "clipboard.history", "limit": 10, "query": "error"}
-```
-
-Response:
-```json
-{
-  "type": "response",
-  "status": "ok",
-  "data": {
-    "entries": [
-      {
-        "id": 1,
-        "text": "fixed the bug",
-        "timestamp": "2024-01-15T10:30:00Z",
-        "source": "terminal"
-      },
-      {
-        "id": 2,
-        "text": "git commit -m 'fix'",
-        "timestamp": "2024-01-15T10:25:00Z",
-        "source": "browser"
-      }
-    ]
-  }
-}
-```
-
-### Clear History
-
-```bash
-deskbrid clipboard history clear
-```
-
-Protocol:
-```json
-{"type": "clipboard.history.clear"}
-```
-
-Python:
-```python
-# Get recent history
-entries = client.clipboard_history(limit=20)
-
-# Search history
-error_entries = client.clipboard_history(query="error")
+# Browse history
+history = client.clipboard_history_list(limit=10)
+for entry in history:
+    print(f"  [{entry['id']}] {entry['text'][:40]}")
 
 # Clear history
-result = client.clipboard_history_clear()
+client.clipboard_history_clear()
 ```
 
-## Desktop-Specific Setup
+## Notes
 
-### GNOME
+- History is persisted in SQLite across restarts.
+- Some Wayland compositors restrict clipboard access between sandboxed apps.
+- Clipboard history is a separate queue and does not overwrite the current
+  clipboard selection.
 
-Clipboard history requires the GNOME Shell extension:
+## Current Status
 
-```bash
-deskbrid setup  # Enables the extension automatically
-```
-
-### Hyprland
-
-Add to your Hyprland config:
-
-```ini
-exec-once = systemctl --user start deskbrid-history
-```
-
-Or enable clipboard history listener:
-
-```bash
-systemctl --user enable --now deskbrid-history.service
-```
-
-## AI Agent Example
-
-```json
-→ {"type": "clipboard.read"}
-← {"type": "response", "status": "ok", "data": {"text": "def hello():"}}
-
-→ {"type": "clipboard.write", "text": "def hello():\\n    print('world')"}
-← {"type": "response", "status": "ok"}
-```
+**Stable** — core clipboard operations (read, write).
+**Experimental** — clipboard history (list, clear).

@@ -1,136 +1,127 @@
 # Audio
 
-Control audio sinks and volumes (Linux PulseAudio/PipeWire).
+List, configure, and control audio sinks and sources via PulseAudio/PipeWire.
 
-## List Audio Sinks
+## Actions
+
+### audio.list_sinks
+
+List all audio output sinks (speakers, headphones, etc.).
 
 ```bash
-deskbrid audio sinks
+deskbrid audio.list_sinks
 ```
 
+No parameters.
+
 Response:
+
 ```json
 {
   "type": "response",
   "status": "ok",
   "data": [
-    {
-      "name": "alsa_output.pci-0000_00_1f.3.analog-stereo",
-      "description": "Built-in Audio Analog Stereo",
-      "volume": 75,
-      "muted": false,
-      "default": true
-    }
+    {"id": 0, "name": "alsa_output.pci-0000_00_1f.3.analog-stereo", "description": "Built-in Audio Analog Stereo", "volume": 0.75, "muted": false, "default": true},
+    {"id": 1, "name": "bluez_sink.XX_XX_XX_XX_XX_XX.a2dp_sink", "description": "Sony WH-1000XM4", "volume": 0.50, "muted": false, "default": false}
   ]
 }
 ```
 
-## List Audio Sources
+### audio.list_sources
+
+List all audio input sources (microphones, line-in).
 
 ```bash
-deskbrid audio sources
+deskbrid audio.list_sources
 ```
 
-Response:
+No parameters.
+
 ```json
 {
   "type": "response",
   "status": "ok",
   "data": [
-    {
-      "name": "alsa_input.pci-0000_00_1f.3.analog-stereo",
-      "description": "Built-in Audio Analog Stereo",
-      "volume": 100,
-      "muted": false,
-      "default": true
-    }
+    {"id": 0, "name": "alsa_input.pci-0000_00_1f.3.analog-stereo", "description": "Built-in Audio Analog Stereo", "volume": 0.80, "muted": false, "default": true}
   ]
 }
 ```
 
-## Set Volume
+### audio.set_sink_volume
+
+Set a specific sink's volume by its numeric ID.
+
+| Parameter | Type   | Description                                  |
+|-----------|--------|----------------------------------------------|
+| `sink_id` | uint   | Sink numeric ID (from audio.list_sinks)      |
+| `volume`  | float  | Volume level, 0.0 (mute) to 1.0 (max)        |
 
 ```bash
-deskbrid audio volume 50          # Set to 50%
-deskbrid audio volume +10         # Increase by 10%
-deskbrid audio volume -5          # Decrease by 5%
-deskbrid audio volume 100 --sink alsa_output.pci-0000_00_1f.3.analog-stereo
+deskbrid audio.set_sink_volume '{"sink_id": 0, "volume": 0.5}'
 ```
 
-Protocol:
-```json
-{"type": "audio.set_volume", "volume": 50, "sink": "alsa_output.pci-0000_00_1f.3.analog-stereo"}
-```
+### audio.get_volume
 
-## Get Volume
+Get the volume level of a specific sink or source.
+
+| Parameter | Type   | Description                       |
+|-----------|--------|-----------------------------------|
+| `target`  | string | `"sink"` or `"source"`            |
+| `id`      | uint   | Device numeric ID                 |
 
 ```bash
-deskbrid audio volume --sink alsa_output.pci-0000_00_1f.3.analog-stereo
+deskbrid audio.get_volume '{"target": "sink", "id": 0}'
 ```
 
 Response:
+
 ```json
 {
   "type": "response",
   "status": "ok",
-  "data": {
-    "volume": 75,
-    "muted": false
-  }
+  "data": {"target": "sink", "id": 0, "volume": 0.5}
 }
 ```
 
-## Mute Toggle
+### audio.set_volume
+
+Set the volume of a specific sink or source.
+
+| Parameter | Type   | Description                       |
+|-----------|--------|-----------------------------------|
+| `target`  | string | `"sink"` or `"source"`            |
+| `id`      | uint   | Device numeric ID                 |
+| `volume`  | float  | Volume 0.0 to 1.0                 |
 
 ```bash
-deskbrid audio mute           # Toggle mute on default sink
-deskbrid audio mute --sink alsa_output.pci-0000_00_1f.3.analog-stereo
+deskbrid audio.set_volume '{"target": "sink", "id": 0, "volume": 0.3}'
 ```
 
-Protocol:
-```json
-{"type": "audio.set_mute", "muted": true, "sink": "alsa_output.pci-0000_00_1f.3.analog-stereo"}
-```
+### audio.mute
 
-## Unmute
+Mute or unmute a specific sink or source.
+
+| Parameter | Type   | Description                       |
+|-----------|--------|-----------------------------------|
+| `target`  | string | `"sink"` or `"source"`            |
+| `id`      | uint   | Device numeric ID                 |
+| `mute`    | bool   | `true` to mute, `false` to unmute |
 
 ```bash
-deskbrid audio unmute
-deskbrid audio unmute --sink alsa_output.pci-0000_00_1f.3.analog-stereo
+deskbrid audio.mute '{"target": "sink", "id": 0, "mute": true}'
 ```
 
-Protocol:
-```json
-{"type": "audio.set_mute", "muted": false, "sink": "alsa_output.pci-0000_00_1f.3.analog-stereo"}
-```
+### audio.set_default
 
-## Set Default Sink
+Set the default sink or source by name.
+
+| Parameter | Type   | Description                                 |
+|-----------|--------|---------------------------------------------|
+| `target`  | string | `"sink"` or `"source"`                      |
+| `name`    | string | Device name (e.g. `alsa_output.pci-...`)     |
 
 ```bash
-deskbrid audio set-default --sink alsa_output.usb-headphones.analog-stereo
-```
-
-Protocol:
-```json
-{"type": "audio.set_default_sink", "sink": "alsa_output.usb-headphones.analog-stereo"}
-```
-
-## Get Default Sink
-
-```bash
-deskbrid audio get-default
-```
-
-Response:
-```json
-{
-  "type": "response",
-  "status": "ok",
-  "data": {
-    "name": "alsa_output.pci-0000_00_1f.3.analog-stereo",
-    "description": "Built-in Audio Analog Stereo"
-  }
-}
+deskbrid audio.set_default '{"target": "sink", "name": "bluez_sink.XX_XX.a2dp_sink"}'
 ```
 
 ## Python Example
@@ -140,22 +131,23 @@ from deskbrid import Deskbrid
 
 client = Deskbrid()
 
-# List sinks
-sinks = client.audio_sinks()
-for sink in sinks:
-    print(f"{sink['description']}: {sink['volume']}%")
+# List and adjust volume
+sinks = client.audio_list_sinks()
+for s in sinks:
+    if s["default"]:
+        client.audio_set_sink_volume(sink_id=s["id"], volume=0.6)
 
-# List sources
-sources = client.audio_sources()
-for source in sources:
-    print(f"{source['description']}: {source['volume']}%")
-
-# Muting
-client.audio_set_mute(True, sink="alsa_output.pci-0000_00_1f.3.analog-stereo")
-
-# Setting volume
-client.audio_set_volume(50, sink="alsa_output.pci-0000_00_1f.3.analog-stereo")
-
-# Setting default sink
-client.audio_set_default_sink("alsa_output.usb-headphones.analog-stereo")
+# Mute the default source
+sources = client.audio_list_sources()
+if sources:
+    client.audio_mute(target="source", id=sources[0]["id"], mute=True)
 ```
+
+## Requirements
+
+- PulseAudio daemon (`pulseaudio`) or PipeWire with `pipewire-pulse` module.
+- Uses `pactl` under the hood for PulseAudio, or `pw-cli` for PipeWire.
+
+## Current Status
+
+**Stable** — list sinks/sources, set volume, mute, set default.

@@ -1,130 +1,241 @@
-# Input Control
+# Input
 
-Simulate keyboard and mouse input.
+Inject keyboard and mouse input into the desktop, and manage keyboard layout
+profiles.
 
-## Keyboard
+## Actions
 
-### Type Text
+### input.keyboard_type
+
+Type a string of text at the current cursor position. Uses uinput or the
+desktop's virtual keyboard interface.
+
+| Parameter | Type   | Description                      |
+|-----------|--------|----------------------------------|
+| `text`    | string | Text to type                     |
 
 ```bash
-deskbrid input keyboard type "Hello, world!"
+deskbrid input.keyboard_type "Hello, world!"
 ```
 
-Protocol:
 ```json
-{"type": "input.keyboard", "action": "type", "text": "Hello, world!"}
+{
+  "type": "input.keyboard_type",
+  "text": "Hello, world!"
+}
 ```
 
-### Press a Single Key
+### input.keyboard_key
+
+Press and release a single key.
+
+| Parameter | Type   | Description                                              |
+|-----------|--------|----------------------------------------------------------|
+| `key`     | string | Key name (e.g. `a`, `Return`, `Escape`, `Tab`, `space`) |
 
 ```bash
-deskbrid input keyboard key Return
-deskbrid input keyboard key Escape
-deskbrid input keyboard key F5
+deskbrid input.keyboard_key Return
+deskbrid input.keyboard_key Escape
 ```
 
-Protocol:
 ```json
-{"type": "input.keyboard", "action": "key", "key": "Return"}
+{
+  "type": "input.keyboard_key",
+  "key": "Return"
+}
 ```
 
-### Send Key Combinations
+### input.keyboard_combo
+
+Press a chord of keys simultaneously (modifier + key combos).
+
+| Parameter | Type     | Description                                   |
+|-----------|----------|-----------------------------------------------|
+| `keys`    | string[] | List of key names, e.g. `["Ctrl", "c"]`        |
 
 ```bash
-deskbrid combo Ctrl_L+c          # Copy
-deskbrid combo Ctrl_L+v          # Paste
-deskbrid combo Super_L+Tab       # Alt-tab
-deskbrid combo Ctrl_L+Shift_L+Left  # Select word left
+deskbrid input.keyboard_combo '["Ctrl", "c"]'
+deskbrid input.keyboard_combo '["Ctrl", "Shift", "Escape"]'
+deskbrid input.keyboard_combo '["Alt", "Tab"]'
 ```
 
-Protocol:
 ```json
-{"type": "input.keyboard", "action": "combo", "keys": ["Ctrl_L", "c"]}
+{
+  "type": "input.keyboard_combo",
+  "keys": ["Ctrl", "c"]
+}
 ```
 
-### Available Key Names
+### input.mouse
 
-Common keys:
-- `Return`, `Enter` - Enter/Return
-- `Escape`, `Esc` - Escape
-- `Space` - Spacebar
-- `Tab` - Tab
-- `BackSpace` - Backspace
-- `Delete` - Delete
-- `Insert` - Insert
-- `Home`, `End`, `Page_Up`, `Page_Down`
-- `F1` through `F12`
-- `Shift_L`, `Shift_R` - Shift
-- `Control_L`, `Control_R` - Ctrl
-- `Alt_L`, `Alt_R` - Alt
-- `Super_L`, `Super_R` - Windows key
+Perform a mouse action at a specific position, with optional button and
+scroll delta.
 
-## Mouse
-
-### Click
+| Parameter | Type    | Description                                       |
+|-----------|---------|---------------------------------------------------|
+| `action`  | string  | `click`, `double_click`, `right_click`, `move`, `scroll`, `press`, `release` |
+| `x`       | float?  | Absolute X coordinate (optional)                   |
+| `y`       | float?  | Absolute Y coordinate (optional)                   |
+| `button`  | string? | `left`, `middle`, `right` (optional, default `left`) |
+| `dx`      | float?  | Scroll delta X (for `scroll` action)               |
+| `dy`      | float?  | Scroll delta Y (for `scroll` action)               |
 
 ```bash
-deskbrid mouse click --button left
-deskbrid mouse click --button right
-deskbrid mouse click --button middle
-deskbrid mouse click --x 100 --y 200
+deskbrid input.mouse '{"action": "move", "x": 500, "y": 300}'
+deskbrid input.mouse '{"action": "click", "x": 500, "y": 300}'
+deskbrid input.mouse '{"action": "right_click", "x": 500, "y": 300}'
+deskbrid input.mouse '{"action": "scroll", "dy": -3}'
+deskbrid input.mouse '{"action": "double_click", "x": 500, "y": 300}'
 ```
 
-Protocol:
 ```json
-{"type": "input.mouse", "action": "click", "x": 100, "y": 200, "button": "left"}
+{
+  "type": "input.mouse",
+  "action": "click",
+  "x": 500.0,
+  "y": 300.0,
+  "button": "left"
+}
 ```
 
-### Move Mouse
+### input.mouse_drag
+
+Drag the mouse from one coordinate to another over a specified duration.
+
+| Parameter     | Type    | Description                              |
+|---------------|---------|------------------------------------------|
+| `from_x`      | float   | Starting X                               |
+| `from_y`      | float   | Starting Y                               |
+| `to_x`        | float   | Ending X                                 |
+| `to_y`        | float   | Ending Y                                 |
+| `button`      | string? | `left` (default), `middle`, `right`      |
+| `duration_ms` | uint?   | Drag duration in ms (default: 200)       |
 
 ```bash
-deskbrid mouse move --x 500 --y 300
+deskbrid input.mouse_drag '{"from_x": 100, "from_y": 100, "to_x": 500, "to_y": 300}'
 ```
 
-Protocol:
 ```json
-{"type": "input.mouse", "action": "move", "x": 500, "y": 300}
+{
+  "type": "input.mouse_drag",
+  "from_x": 100.0,
+  "from_y": 100.0,
+  "to_x": 500.0,
+  "to_y": 300.0,
+  "button": "left",
+  "duration_ms": 200
+}
 ```
 
-### Scroll
+### input.list_layouts
+
+List all configured keyboard layouts.
 
 ```bash
-deskbrid mouse scroll --dy 3       # Scroll up 3 lines
-deskbrid mouse scroll --dx -5      # Scroll left
-deskbrid mouse scroll --dy 10      # Scroll down 10 lines
+deskbrid input.list_layouts
 ```
 
-Protocol:
+No parameters.
+
+Response:
+
 ```json
-{"type": "input.mouse", "action": "scroll", "dx": 0, "dy": 3}
+{
+  "type": "response",
+  "status": "ok",
+  "data": [
+    {"index": 0, "name": "us", "variant": null},
+    {"index": 1, "name": "de", "variant": "neo"},
+    {"index": 2, "name": "us", "variant": "dvorak"}
+  ]
+}
 ```
 
-## Desktop-Specific Notes
+### input.get_layout
 
-### Wayland (GNOME, KDE, Hyprland)
+Get the currently active keyboard layout.
 
-Under Wayland, input simulation requires:
-
-1. **ydotoold** for keyboard/mouse (X11-style injection)
-2. **graceful fallback** - Deskbrid tries ydotool first, falls back to virtual input
-
-Setup:
 ```bash
-# Arch
-sudo pacman -S ydotool
-sudo systemctl enable --now ydotoold
-
-# Debian (may need to build from source)
-sudo apt install ydotool
+deskbrid input.get_layout
 ```
 
-### X11 (Cinnamon, MATE, XFCE)
+No parameters.
 
-Uses `xdotool` directly:
+Response:
+
+```json
+{
+  "type": "response",
+  "status": "ok",
+  "data": {"index": 0, "name": "us", "variant": null}
+}
+```
+
+### input.set_layout
+
+Switch to a different keyboard layout by index, name, or name+variant.
+
+| Parameter | Type    | Description                        |
+|-----------|---------|------------------------------------|
+| `index`   | uint?   | Layout index from list             |
+| `name`    | string? | Layout name (e.g. `us`, `de`)     |
+| `variant` | string? | Layout variant (e.g. `dvorak`, `neo`) |
+
+At least one of `index` or `name` is required. If both `name` and `variant` are
+provided, switches to the matching layout.
 
 ```bash
-sudo apt install xdotool  # Debian
-sudo pacman -S xdotool    # Arch
+deskbrid input.set_layout '{"index": 1}'
+deskbrid input.set_layout '{"name": "de", "variant": "neo"}'
+```
+
+```json
+{
+  "type": "input.set_layout",
+  "name": "de",
+  "variant": "neo"
+}
+```
+
+### input.add_layout
+
+Add a new keyboard layout to the configuration.
+
+| Parameter | Type    | Description              |
+|-----------|---------|--------------------------|
+| `name`    | string  | Layout name (e.g. `fr`)  |
+| `variant` | string? | Layout variant (optional) |
+
+```bash
+deskbrid input.add_layout fr
+deskbrid input.add_layout '{"name": "us", "variant": "colemak"}'
+```
+
+```json
+{
+  "type": "input.add_layout",
+  "name": "us",
+  "variant": "colemak"
+}
+```
+
+### input.remove_layout
+
+Remove a keyboard layout by its index.
+
+| Parameter | Type | Description     |
+|-----------|------|-----------------|
+| `index`   | uint | Layout index to remove |
+
+```bash
+deskbrid input.remove_layout 2
+```
+
+```json
+{
+  "type": "input.remove_layout",
+  "index": 2
+}
 ```
 
 ## Python Example
@@ -134,23 +245,42 @@ from deskbrid import Deskbrid
 
 client = Deskbrid()
 
-# Navigate in a terminal
-client.type_text("cd /home/user/project\n")
-client.combo(["Ctrl_L", "c"])  # Copy
+# Type text
+client.input_keyboard_type("Hello from Deskbrid!\n")
 
-# Click a button at coordinates
-client.mouse_click(x=500, y=300, button="left")
+# Send keyboard shortcut
+client.input_keyboard_combo(["Ctrl", "c"])
 
-# Scroll down
-client.mouse_scroll(dy=5)
+# Click at a position
+client.input_mouse(action="click", x=500, y=300)
+
+# Drag across the screen
+client.input_mouse_drag(from_x=100, from_y=100, to_x=500, to_y=300)
+
+# Switch keyboard layout
+layouts = client.input_list_layouts()
+client.input_set_layout(index=(layouts[1]["index"] if len(layouts) > 1 else 0))
 ```
 
-## AI Agent Example
+## Requirements
 
-```json
-→ {"type": "input.keyboard", "action": "type", "text": "npm test\n"}
-← {"type": "response", "status": "ok"}
+- **X11**: Uses Xtest / XSendEvent. Requires `xdotool` or `libxdo`.
+- **Wayland**: Requires the `uinput` kernel module + write access to
+  `/dev/uinput`. The install script sets up the `uinput` udev rule.
+- **GNOME**: Also supports the D-Bus virtual keyboard interface.
+- Keyboard layout management requires `setxkbmap` (X11) or `gsettings`/`swaymsg`
+  (Wayland compositors).
 
-→ {"type": "input.keyboard", "action": "combo", "keys": ["Alt_L", "F4"]}
-← {"type": "response", "status": "ok"}
-```
+## Safety Boundary
+
+- Input injection is a privileged operation. On most systems, the agent must
+  have the appropriate group membership (`input` group for uinput).
+- Confirmation mode may require explicit approval for keyboard input actions.
+- Mouse coordinates use absolute screen coordinates — use
+  `system.normalize_coords` if working with logical coordinates on mixed-DPI
+  setups.
+
+## Current Status
+
+**Stable** — keyboard typing, key combos, mouse click/move/scroll.
+**Experimental** — mouse drag, keyboard layout management.

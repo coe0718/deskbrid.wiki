@@ -1,174 +1,118 @@
 # Rules Engine
 
-Deskbrid's rules engine allows you to define event-driven automation that triggers on desktop events like window focus, clipboard changes, or workspace switches.
+Define event-driven automation rules that trigger actions based on system
+events, conditions, and schedules.
 
-## Overview
+## Actions
 
-Rules are persistent and stored in the SQLite database. Each rule has:
-- A unique ID (auto-generated)
-- A name for identification
-- A trigger event pattern
-- An action type and parameters
-- Optional cooldown and max_fires to prevent runaway loops
-- An enabled/disabled state
+### rule.create
 
-## Creating a Rule
+Create a new automation rule.
+
+| Parameter        | Type          | Description                                    |
+|-----------------|---------------|------------------------------------------------|
+| `name`          | string        | Human-readable rule name                       |
+| `trigger`       | EventTrigger  | Trigger definition (event type + params)       |
+| `condition`     | RuleCondition?| Optional condition for the rule to fire        |
+| `action_type`   | string        | Action to execute (e.g. `notification.send`)   |
+| `action_params` | JSON value    | Parameters to pass to the action               |
+| `enabled`       | bool          | Whether the rule starts enabled                |
+| `max_fires`     | uint?         | Max times the rule can fire (optional)         |
+| `cooldown_ms`   | uint?         | Min time between firings in ms                 |
 
 ```bash
-deskbrid rule.create { 
-  name: "focus-terminal", 
-  trigger: "window.focused", 
-  action_type: "input.keyboard", 
-  action_params: { text: "alacritty\\n" }, 
-  enabled: true, 
-  cooldown_ms: 1000, 
-  max_fires: 5 
+deskbrid rule.create '{
+  "name": "notify-large-download",
+  "trigger": {"event": "file.created", "pattern": "*.iso"},
+  "action_type": "notification.send",
+  "action_params": {"summary": "Large download complete", "body": "{path}"},
+  "enabled": true
+}'
+```
+
+```json
+{
+  "type": "rule.create",
+  "name": "notify-large-download",
+  "trigger": {"event": "file.created"},
+  "condition": null,
+  "action_type": "notification.send",
+  "action_params": {"summary": "File created", "body": "A new file appeared"},
+  "enabled": true,
+  "max_fires": null,
+  "cooldown_ms": 5000
 }
 ```
 
-### Parameters
+### rule.list
 
-- `name`: Human-readable identifier for the rule
-- `trigger`: Event pattern to listen for (see [Event Patterns](#event-patterns))
-- `action_type`: The action to execute when triggered (see [Protocol Overview](Protocol-Overview))
-- `action_params`: Parameters for the action (JSON object)
-- `enabled`: Boolean to enable/disable the rule (default: true)
-- `cooldown_ms`: Minimum time between executions in milliseconds (default: 0)
-- `max_fires`: Maximum number of times the rule can fire (default: unlimited)
-
-## Listing Rules
+List all configured automation rules.
 
 ```bash
 deskbrid rule.list
 ```
 
+No parameters.
+
 Response:
+
 ```json
 {
   "type": "response",
   "status": "ok",
-  "data": {
-    "rules": [
-      {
-        "id": "rule_123",
-        "name": "focus-terminal",
-        "trigger": "window.focused",
-        "action_type": "input.keyboard",
-        "action_params": { "text": "alacritty\n" },
-        "enabled": true,
-        "cooldown_ms": 1000,
-        "max_fires": 5,
-        "fires": 2,
-        "last_fired": "2026-05-30T10:30:00Z"
-      }
-    ]
-  }
+  "data": [
+    {"id": "rule-001", "name": "notify-large-download", "enabled": true, "trigger": "file.created", "action_type": "notification.send"},
+    {"id": "rule-002", "name": "auto-suspend", "enabled": false, "trigger": "idle.timeout", "action_type": "system.power"}
+  ]
 }
 ```
 
-## Getting a Specific Rule
+### rule.get
+
+Get the full configuration of a specific rule.
+
+| Parameter | Type   | Description |
+|-----------|--------|-------------|
+| `rule_id` | string | Rule ID     |
 
 ```bash
-deskbrid rule.get { rule_id: "rule_123" }
+deskbrid rule.get '{"rule_id": "rule-001"}'
 ```
 
-## Deleting a Rule
+### rule.delete
+
+Delete a rule permanently.
+
+| Parameter | Type   | Description |
+|-----------|--------|-------------|
+| `rule_id` | string | Rule ID     |
 
 ```bash
-deskbrid rule.delete { rule_id: "rule_123" }
+deskbrid rule.delete '{"rule_id": "rule-001"}'
 ```
 
-## Pausing and Resuming Rules
+### rule.pause
+
+Temporarily disable a rule without deleting it.
+
+| Parameter | Type   | Description |
+|-----------|--------|-------------|
+| `rule_id` | string | Rule ID     |
 
 ```bash
-# Pause a rule
-deskbrid rule.pause { rule_id: "rule_123" }
-
-# Resume a rule
-deskbrid rule.resume { rule_id: "rule_123" }
+deskbrid rule.pause '{"rule_id": "rule-001"}'
 ```
 
-## Event Patterns
+### rule.resume
 
-Rules can listen for various desktop events:
+Re-enable a paused rule.
 
-### Window Events
-- `window.focused` - When a window gains focus
-- `window.created` - When a new window appears
-- `window.closed` - When a window is closed
-- `window.*` - All window events
-
-### Input Events
-- `input.keyboard` - Keyboard input
-- `input.mouse` - Mouse movement/clicks
-- `input.*` - All input events
-
-### Clipboard Events
-- `clipboard.changed` - When clipboard content changes
-- `clipboard.*` - All clipboard events
-
-### Monitor Events
-- `monitor.added` - When a display is connected
-- `monitor.removed` - When a display is disconnected
-- `monitor.changed` - When display properties change
-- `monitor.*` - All monitor events
-
-### Workspace Events (where supported)
-- `workspace.changed` - When active workspace changes
-- `workspace.*` - All workspace events
-
-### System Events
-- `system.info` - System information queries
-- `update.available` - When a deskbrid update is available
-- `system.*` - All system events
-
-## Examples
-
-### Launch Terminal on Window Focus
-
-Launch a terminal whenever a web browser window gains focus:
+| Parameter | Type   | Description |
+|-----------|--------|-------------|
+| `rule_id` | string | Rule ID     |
 
 ```bash
-deskbrid rule.create {
-  name: "browser-terminal",
-  trigger: "window.focused",
-  action_type: "input.keyboard",
-  action_params: { text: "alacritty\n" },
-  enabled: true,
-  cooldown_ms: 5000
-}
-```
-
-### Clipboard Monitoring with Cooldown
-
-Send a notification when clipboard contains a URL, but limit to once per minute:
-
-```bash
-deskbrid rule.create {
-  name: "url-notify",
-  trigger: "clipboard.changed",
-  action_type: "notification.send",
-  action_params: { 
-    title: "URL Detected", 
-    body: "Clipboard contains a URL" 
-  },
-  enabled: true,
-  cooldown_ms: 60000
-}
-```
-
-### Workspace Switching Automation
-
-Automatically launch applications when switching to a specific workspace:
-
-```bash
-deskbrid rule.create {
-  name: "work-launch",
-  trigger: "workspace.changed",
-  action_type: "windows.activate_or_launch",
-  action_params: { app_id: "code", name: "VS Code" },
-  enabled: true
-}
+deskbrid rule.resume '{"rule_id": "rule-001"}'
 ```
 
 ## Python Example
@@ -179,30 +123,39 @@ from deskbrid import Deskbrid
 client = Deskbrid()
 
 # Create a rule
-rule_id = client.rule_create(
-    name="focus-notify",
-    trigger="window.focused",
+rule = client.rule_create(
+    name="low-battery-alert",
+    trigger={"event": "system.battery_low"},
     action_type="notification.send",
-    action_params={"title": "Window Focused", "body": "A window gained focus"},
-    enabled=True,
-    cooldown_ms=1000
+    action_params={
+        "summary": "Battery low",
+        "body": "Connect charger soon",
+        "urgency": "critical"
+    },
+    enabled=True
 )
 
+print(f"Created rule: {rule['id']}")
+
 # List rules
-rules = client.rule_list()
-for rule in rules['rules']:
-    print(f"{rule['name']}: {rule['trigger']} -> {rule['action_type']}")
-
-# Get a specific rule
-rule = client.rule_get(rule_id=rule_id)
-print(rule)
-
-# Pause the rule
-client.rule_pause(rule_id=rule_id)
-
-# Resume the rule
-client.rule_resume(rule_id=rule_id)
-
-# Delete the rule
-client.rule_delete(rule_id=rule_id)
+for r in client.rule_list():
+    print(f"  {r['name']} - {'enabled' if r['enabled'] else 'disabled'}")
 ```
+
+## Requirements
+
+- Rules are evaluated by the Deskbrid daemon at runtime.
+- Trigger events depend on the event monitoring subsystem (inotify, D-Bus
+  signals, timer events).
+- Rules persist across daemon restarts (stored in the state directory).
+
+## Safety
+
+- Rules with destructive actions (power, file delete, etc.) may require
+  confirmation mode.
+- `max_fires` and `cooldown_ms` prevent accidental infinite loops.
+- Rules cannot create other rules (no recursion).
+
+## Current Status
+
+**Experimental** — v1.0.0 feature.
